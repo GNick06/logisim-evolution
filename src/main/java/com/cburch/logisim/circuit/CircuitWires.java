@@ -1194,19 +1194,7 @@ public class CircuitWires {
     if(!isValid)
       return Value.nilColor;
 
-    if (netColor != null) {
-      if(val.isErrorValue())
-        return Value.errorColor;
-      else if (val == Value.NIL)
-        return Value.nilColor;
-      else if(val == Value.UNKNOWN)
-        return Value.unknownColor;
-      else if(val == Value.TRUE)
-        return netColor.light();
-      else
-        return netColor.dark();
-    }
-    return val.getColor();
+    return netColor != null ? netColor.getColor(val) : val.getColor();
   }
 
   void propagate(CircuitState circState, ArrayList<Propagator.SimulatorEvent> dirtyPoints) {

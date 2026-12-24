@@ -17,6 +17,7 @@ import com.cburch.logisim.data.AttributeSet;
 import com.cburch.logisim.data.Bounds;
 import com.cburch.logisim.data.Direction;
 import com.cburch.logisim.data.Location;
+import com.cburch.logisim.data.Value;
 import com.cburch.logisim.instance.InstancePainter;
 import com.cburch.logisim.prefs.AppPreferences;
 import com.cburch.logisim.util.GraphicsUtil;
@@ -40,6 +41,7 @@ public class ComponentDrawContext {
   private WireSet highlightedWires;
   private final InstancePainter instancePainter;
   private List<HighlightedNet> highlightedNets;
+  private static final boolean HIGHLIGHT_PIN_DOTS = false;
 
   public ComponentDrawContext(
       java.awt.Component dest,
@@ -169,7 +171,7 @@ public class ComponentDrawContext {
     final var pt = e.getLocation();
     final var curColor = g.getColor();
     g.setColor(getShowState()
-            ? getCircuitState().getValue(pt).getColor()
+            ? getPinColor(pt)
             : new Color(AppPreferences.COMPONENT_COLOR.get()));
     drawPinMarker(pt.getX(), pt.getY());
     g.setColor(curColor);
@@ -183,7 +185,7 @@ public class ComponentDrawContext {
     int x = pt.getX();
     int y = pt.getY();
     if (getShowState()) {
-      g.setColor(getCircuitState().getValue(pt).getColor());
+      g.setColor(getPinColor(pt));
     } else {
       g.setColor(Color.BLACK);
     }
@@ -205,7 +207,7 @@ public class ComponentDrawContext {
     for (final var e : comp.getEnds()) {
       final var pt = e.getLocation();
       if (getShowState()) {
-        g.setColor(getCircuitState().getValue(pt).getColor());
+        g.setColor(getPinColor(pt));
       } else {
         g.setColor(Color.BLACK);
       }
@@ -333,5 +335,18 @@ public class ComponentDrawContext {
 
   public void setHighlightedNets(List<HighlightedNet> value) {
     this.highlightedNets = value == null ? Collections.emptyList() : value;
+  }
+
+  private Color getPinColor(Location pt) {
+    final Value val = getCircuitState().getValue(pt);
+
+    if(!HIGHLIGHT_PIN_DOTS)
+      return val.getColor();
+
+    for (HighlightedNet net : highlightedNets) {
+      if (net.getPoints().contains(pt))
+        return net.getColor().getColor(val);
+    }
+    return val.getColor();
   }
 }

@@ -24,6 +24,7 @@ import com.cburch.logisim.data.AttributeSet;
 import com.cburch.logisim.data.Location;
 import com.cburch.logisim.gui.main.Canvas;
 import com.cburch.logisim.prefs.AppPreferences;
+import javax.swing.SwingUtilities;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Cursor;
@@ -183,6 +184,11 @@ public class PokeTool extends Tool {
       pokeCaret.keyPressed(e);
       canvas.getProject().repaintCanvas();
     }
+    else if (e.getKeyCode() == KeyEvent.VK_ESCAPE && e.isShiftDown()) {
+      canvas.clearHighlightedNets(canvas.getCircuit());
+      canvas.setHighlightedWires(WireSet.EMPTY);
+      canvas.getProject().repaintCanvas();
+    }
   }
 
   @Override
@@ -238,6 +244,12 @@ public class PokeTool extends Tool {
         if (pokeCaret != null) break;
 
         if (c instanceof Wire wire) {
+          if (e.isShiftDown()) {
+            final boolean reverse = SwingUtilities.isRightMouseButton(e);
+            canvas.toggleHighlightedNet(circ, wire, reverse);
+            dirty = true;
+            break;
+          }
           final var caret = new WireCaret(canvas, wire, x, y, canvas.getProject().getOptions().getAttributeSet());
           setPokedComponent(circ, c, caret);
           canvas.setHighlightedWires(circ.getWireSet((Wire) c));

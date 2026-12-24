@@ -33,9 +33,11 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javax.swing.SwingUtilities;
@@ -941,21 +943,51 @@ public class CircuitWires {
 
     final var cmap = getConnectivity();
     final var isValid = cmap.isValid();
+
+    final boolean hasHidden = !CollectionUtil.isNullOrEmpty(hidden);
+    final List<HighlightedNet> netHighlights = context.getHighlightedNets();
+    final Map<WireBundle, HighlightedNet.NetColor> highlightedBundles = netHighlights.isEmpty() ? Collections.emptyMap() : new HashMap<>();
+
+    if (!netHighlights.isEmpty()) {
+      final Iterator<HighlightedNet> it = netHighlights.iterator();
+      while (it.hasNext()) {
+        final HighlightedNet net = it.next();
+        WireBundle resolved = null;
+        for (final Location loc : net.getPoints()) {
+          if (!points.getWires(loc).isEmpty()) {
+            resolved = cmap.getBundleAt(loc);
+            if (resolved != null)
+              break;
+          }
+        }
+        if (resolved == null) {
+          if(!hasHidden)
+            it.remove();
+        }
+        else if (!highlightedBundles.containsKey(resolved)) {
+          highlightedBundles.put(resolved, net.getColor());
+          final HashSet<Location> refreshed = new HashSet<>();
+          for (final Location pt : resolved.xpoints) {
+            if (!points.getWires(pt).isEmpty()) {
+              refreshed.add(pt);
+            }
+          }
+          if (!refreshed.isEmpty()) {
+            net.setPoints(refreshed);
+          }
+        }
+      }
+    }
+
     if (CollectionUtil.isNullOrEmpty(hidden)) {
       for (final var wire : wires) {
         final var s = wire.e0;
         final var t = wire.e1;
         final var wb = cmap.getBundleAt(s);
         var width = 5;
-        if (!wb.isValid()) {
-          g.setColor(Value.widthErrorColor);
-        } else if (!showState) {
-          g.setColor(Color.BLACK);
-        } else if (!isValid) {
-          g.setColor(Value.nilColor);
-        } else {
-          g.setColor(getBusValue(state, s).getColor());
-        }
+
+        g.setColor(getWireColor(wb, getBusValue(state, s), showState, isValid, highlightedBundles));
+
         if (highlighted.containsWire(wire)) {
           width = wb.isBus() ? Wire.HIGHLIGHTED_WIDTH_BUS : Wire.HIGHLIGHTED_WIDTH;
           GraphicsUtil.switchToWidth(g, width);
@@ -994,14 +1026,7 @@ public class CircuitWires {
         if (points.getComponentCount(loc) > 2) {
           final var wb = cmap.getBundleAt(loc);
           if (wb != null) {
-            var color = Color.BLACK;
-            if (!wb.isValid()) {
-              color = Value.widthErrorColor;
-            } else if (showState) {
-              color = !isValid ? Value.nilColor : state.getValue(loc).getColor();
-            }
-            g.setColor(color);
-
+            g.setColor(getWireColor(wb, state.getValue(loc), showState, isValid, highlightedBundles));
             int radius =
                 highlighted.containsLocation(loc)
                     ? wb.isBus()
@@ -1021,13 +1046,9 @@ public class CircuitWires {
           final var s = wire.e0;
           final var t = wire.e1;
           final var wb = cmap.getBundleAt(s);
-          if (!wb.isValid()) {
-            g.setColor(Value.widthErrorColor);
-          } else if (showState) {
-            g.setColor(!isValid ? Value.nilColor : getBusValue(state, s).getColor());
-          } else {
-            g.setColor(Color.BLACK);
-          }
+
+          g.setColor(getWireColor(wb, getBusValue(state, s), showState, isValid, highlightedBundles));
+
           if (highlighted.containsWire(wire)) {
             GraphicsUtil.switchToWidth(g, Wire.WIDTH + 2);
             g.drawLine(s.getX(), s.getY(), t.getX(), t.getY());
@@ -1053,13 +1074,7 @@ public class CircuitWires {
           if (icount > 2) {
             final var wireBundle = cmap.getBundleAt(loc);
             if (wireBundle != null) {
-              if (!wireBundle.isValid()) {
-                g.setColor(Value.widthErrorColor);
-              } else if (showState) {
-                g.setColor(!isValid ? Value.nilColor : getBusValue(state, loc).getColor());
-              } else {
-                g.setColor(Color.BLACK);
-              }
+              g.setColor(getWireColor(wireBundle, getBusValue(state, loc), showState, isValid, highlightedBundles));
               var radius = highlighted.containsLocation(loc)
                       ? (wireBundle.isBus() ? Wire.HIGHLIGHTED_WIDTH_BUS : Wire.HIGHLIGHTED_WIDTH)
                       : (wireBundle.isBus() ? Wire.WIDTH_BUS : Wire.WIDTH);
@@ -1167,6 +1182,31 @@ public class CircuitWires {
       wires.addAll(points.getWires(loc));
     }
     return new WireSet(wires);
+  }
+
+  private Color getWireColor(WireBundle wb, Value val, boolean showState, boolean isValid, Map<WireBundle, HighlightedNet.NetColor> highlightedBundles) {
+    if(!wb.isValid())
+      return Value.widthErrorColor;
+
+    final HighlightedNet.NetColor netColor = highlightedBundles.get(wb);
+    if(!showState)
+      return netColor != null ? netColor.dark() : Color.BLACK;
+    if(!isValid)
+      return Value.nilColor;
+
+    if (netColor != null) {
+      if(val.isErrorValue())
+        return Value.errorColor;
+      else if (val == Value.NIL)
+        return Value.nilColor;
+      else if(val == Value.UNKNOWN)
+        return Value.unknownColor;
+      else if(val == Value.TRUE)
+        return netColor.light();
+      else
+        return netColor.dark();
+    }
+    return val.getColor();
   }
 
   void propagate(CircuitState circState, ArrayList<Propagator.SimulatorEvent> dirtyPoints) {

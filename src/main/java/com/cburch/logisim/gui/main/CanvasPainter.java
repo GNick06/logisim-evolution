@@ -10,9 +10,12 @@
 package com.cburch.logisim.gui.main;
 
 import com.cburch.logisim.circuit.Circuit;
+import com.cburch.logisim.circuit.HighlightedNet;
+import com.cburch.logisim.circuit.Wire;
 import com.cburch.logisim.circuit.WireSet;
 import com.cburch.logisim.comp.Component;
 import com.cburch.logisim.comp.ComponentDrawContext;
+import com.cburch.logisim.data.Location;
 import com.cburch.logisim.data.Value;
 import com.cburch.logisim.gui.generic.GridPainter;
 import com.cburch.logisim.prefs.AppPreferences;
@@ -25,7 +28,12 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 class CanvasPainter implements PropertyChangeListener {
@@ -36,6 +44,17 @@ class CanvasPainter implements PropertyChangeListener {
   private Component haloedComponent = null;
   private Circuit haloedCircuit = null;
   private WireSet highlightedWires = WireSet.EMPTY;
+
+  private static final HighlightedNet.NetColor[] NET_HIGHLIGHT_COLORS = {
+          new HighlightedNet.NetColor(new Color(0, 120, 140), new Color(0, 215, 240)),    // cyan
+          new HighlightedNet.NetColor(new Color(95, 25, 145), new Color(185, 95, 255)),   // purple
+          new HighlightedNet.NetColor(new Color(155, 35, 105), new Color(255, 140, 205)),   // magenta
+          new HighlightedNet.NetColor(new Color(145, 110, 0), new Color(235, 190, 0)),    // gold
+          new HighlightedNet.NetColor(new Color(65, 85, 105), new Color(135, 155, 190)),  // slate / steel
+          new HighlightedNet.NetColor(new Color(110, 60, 25), new Color(205, 135, 80)),   // brown / tan
+  };
+
+  private final Map<Circuit, List<HighlightedNet>> highlightedNets = new HashMap<>();
 
   CanvasPainter(Canvas canvas) {
     this.canvas = canvas;
@@ -139,6 +158,7 @@ class CanvasPainter implements PropertyChangeListener {
     final var circState = proj.getCircuitState();
     final var context = new ComponentDrawContext(canvas, circ, circState, base, g, false);
     context.setHighlightedWires(highlightedWires);
+    context.setHighlightedNets(highlightedNets.getOrDefault(circ, Collections.emptyList()));
     circ.draw(context, hidden);
     if (!(proj.getTool() instanceof PokeTool)) {
       sel.draw(context, hidden);
@@ -241,5 +261,61 @@ class CanvasPainter implements PropertyChangeListener {
   //
   void setHighlightedWires(WireSet value) {
     highlightedWires = value == null ? WireSet.EMPTY : value;
+  }
+
+  void toggleHighlightedNet(Circuit circ, Wire wire, boolean reverse) {
+    if(circ == null || wire == null) return;
+    final Set<Location> netPoints = circ.getWireSet(wire).getPoints();
+
+    if (netPoints.isEmpty()) return;
+
+    final List<HighlightedNet> nets = highlightedNets.computeIfAbsent(circ, k->new ArrayList<>());
+
+    // Check for if the net is already highlighted
+    HighlightedNet existing = null;
+    final Iterator<HighlightedNet> it = nets.iterator();
+    while (it.hasNext()) {
+      final HighlightedNet net = it.next();
+      if (net.intersects(netPoints)) {
+        if(existing == null)
+          existing = net;
+        else
+          it.remove();
+      }
+    }
+
+    if (existing == null) {
+      final HighlightedNet.NetColor initialColor= reverse ? NET_HIGHLIGHT_COLORS[NET_HIGHLIGHT_COLORS.length-1] : NET_HIGHLIGHT_COLORS[0];
+      nets.add(new HighlightedNet(netPoints, initialColor));
+      return;
+    }
+
+    final HighlightedNet.NetColor currentColor = existing.getColor();
+    int currentIndex = -1;
+    for (int i = 0; i< NET_HIGHLIGHT_COLORS.length; i++)
+      if (NET_HIGHLIGHT_COLORS[i].equals(currentColor)) {
+        currentIndex = i;
+        break;
+      }
+
+    final int nextIndex = reverse ? currentIndex-1 : currentIndex+1;
+    if (currentIndex == -1 || nextIndex  < 0 || nextIndex >= NET_HIGHLIGHT_COLORS.length) {
+      nets.remove(existing);
+      if (nets.isEmpty())
+        highlightedNets.remove(circ);
+    }
+    else {
+      existing.setColor(NET_HIGHLIGHT_COLORS[nextIndex]);
+      existing.setPoints(netPoints);
+    }
+  }
+
+  void clearHighlightedNets(Circuit circ) {
+    if (circ == null) {
+      highlightedNets.clear();
+    }
+    else {
+      highlightedNets.remove(circ);
+    }
   }
 }

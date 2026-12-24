@@ -18,6 +18,7 @@ import com.cburch.logisim.circuit.CircuitListener;
 import com.cburch.logisim.circuit.CircuitState;
 import com.cburch.logisim.circuit.Simulator;
 import com.cburch.logisim.circuit.SubcircuitFactory;
+import com.cburch.logisim.circuit.Wire;
 import com.cburch.logisim.circuit.WireSet;
 import com.cburch.logisim.comp.Component;
 import com.cburch.logisim.comp.ComponentUserEvent;
@@ -835,6 +836,10 @@ public class Canvas extends JPanel
     painter.setHighlightedWires(value);
   }
 
+  public void toggleHighlightedNet(Circuit circ, Wire wire, boolean reverse) {painter.toggleHighlightedNet(circ, wire, reverse);}
+
+  public void clearHighlightedNets(Circuit circ) {painter.clearHighlightedNets(circ);}
+
   public void setHorizontalScrollBar(int posX) {
     canvasPane.getHorizontalScrollBar().setValue(posX);
   }
@@ -1210,6 +1215,7 @@ public class Canvas extends JPanel
         if (painter.getHaloedComponent() != null) {
           proj.getFrame().viewComponentAttributes(null, null);
         }
+        painter.clearHighlightedNets(event.getCircuit());
         completeAction();
       } else if (act == CircuitEvent.ACTION_INVALIDATE) {
         completeAction();

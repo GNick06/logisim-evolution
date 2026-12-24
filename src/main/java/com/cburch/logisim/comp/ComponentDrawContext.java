@@ -11,6 +11,7 @@ package com.cburch.logisim.comp;
 
 import com.cburch.logisim.circuit.Circuit;
 import com.cburch.logisim.circuit.CircuitState;
+import com.cburch.logisim.circuit.HighlightedNet;
 import com.cburch.logisim.circuit.WireSet;
 import com.cburch.logisim.data.AttributeSet;
 import com.cburch.logisim.data.Bounds;
@@ -21,6 +22,8 @@ import com.cburch.logisim.prefs.AppPreferences;
 import com.cburch.logisim.util.GraphicsUtil;
 import java.awt.Color;
 import java.awt.Graphics;
+import java.util.Collections;
+import java.util.List;
 
 public class ComponentDrawContext {
   private static final int PIN_OFFS = 2;
@@ -36,6 +39,7 @@ public class ComponentDrawContext {
   private final boolean printView;
   private WireSet highlightedWires;
   private final InstancePainter instancePainter;
+  private List<HighlightedNet> highlightedNets;
 
   public ComponentDrawContext(
       java.awt.Component dest,
@@ -62,6 +66,7 @@ public class ComponentDrawContext {
     this.showColor = true;
     this.printView = printView;
     this.highlightedWires = WireSet.EMPTY;
+    this.highlightedNets = Collections.emptyList();
     this.instancePainter = new InstancePainter(this, null);
   }
 
@@ -320,5 +325,13 @@ public class ComponentDrawContext {
 
   public void drawRoundBounds(Component comp, Color color) {
     drawRoundBounds(comp, comp.getBounds(), color);
+  }
+
+  public List<HighlightedNet> getHighlightedNets() {
+    return highlightedNets;
+  }
+
+  public void setHighlightedNets(List<HighlightedNet> value) {
+    this.highlightedNets = value == null ? Collections.emptyList() : value;
   }
 }

@@ -10,6 +10,8 @@
 package com.cburch.logisim.circuit;
 
 import com.cburch.logisim.data.Location;
+import com.cburch.logisim.data.Value;
+
 import java.awt.Color;
 import java.util.Collection;
 import java.util.Collections;
@@ -30,6 +32,8 @@ public class HighlightedNet {
     public Color dark() {return dark;}
 
     public Color light() {return light;}
+
+    public Color getColor(Value val) {return val.getColor(dark, light, dark);}
 
     @Override
     public boolean equals(Object o) {

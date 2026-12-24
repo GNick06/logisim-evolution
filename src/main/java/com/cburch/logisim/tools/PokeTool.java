@@ -11,17 +11,13 @@ package com.cburch.logisim.tools;
 
 import static com.cburch.logisim.tools.Strings.S;
 
-import com.cburch.logisim.circuit.Circuit;
-import com.cburch.logisim.circuit.CircuitEvent;
-import com.cburch.logisim.circuit.CircuitListener;
-import com.cburch.logisim.circuit.RadixOption;
-import com.cburch.logisim.circuit.Wire;
-import com.cburch.logisim.circuit.WireSet;
+import com.cburch.logisim.circuit.*;
 import com.cburch.logisim.comp.Component;
 import com.cburch.logisim.comp.ComponentDrawContext;
 import com.cburch.logisim.comp.ComponentUserEvent;
 import com.cburch.logisim.data.AttributeSet;
 import com.cburch.logisim.data.Location;
+import com.cburch.logisim.data.Value;
 import com.cburch.logisim.gui.main.Canvas;
 import com.cburch.logisim.prefs.AppPreferences;
 import javax.swing.SwingUtilities;
@@ -245,9 +241,14 @@ public class PokeTool extends Tool {
 
         if (c instanceof Wire wire) {
           if (e.isShiftDown()) {
-            final boolean reverse = SwingUtilities.isRightMouseButton(e);
-            canvas.toggleHighlightedNet(circ, wire, reverse);
-            dirty = true;
+            final CircuitState state = canvas.getCircuitState();
+            final Value val = state == null ? Value.NIL : state.getValue(wire.getEnd0());
+
+            if (!val.isErrorValue() && val != Value.NIL && val != Value.UNKNOWN) {
+              final boolean reverse = SwingUtilities.isRightMouseButton(e);
+              canvas.toggleHighlightedNet(circ, wire, reverse);
+              dirty = true;
+            }
             break;
           }
           final var caret = new WireCaret(canvas, wire, x, y, canvas.getProject().getOptions().getAttributeSet());

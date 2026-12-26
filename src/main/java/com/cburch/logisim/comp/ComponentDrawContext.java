@@ -11,7 +11,7 @@ package com.cburch.logisim.comp;
 
 import com.cburch.logisim.circuit.Circuit;
 import com.cburch.logisim.circuit.CircuitState;
-import com.cburch.logisim.circuit.HighlightedNet;
+import com.cburch.logisim.circuit.NetHighlights;
 import com.cburch.logisim.circuit.WireSet;
 import com.cburch.logisim.data.AttributeSet;
 import com.cburch.logisim.data.Bounds;
@@ -23,8 +23,6 @@ import com.cburch.logisim.prefs.AppPreferences;
 import com.cburch.logisim.util.GraphicsUtil;
 import java.awt.Color;
 import java.awt.Graphics;
-import java.util.Collections;
-import java.util.List;
 
 public class ComponentDrawContext {
   private static final int PIN_OFFS = 2;
@@ -40,7 +38,7 @@ public class ComponentDrawContext {
   private final boolean printView;
   private WireSet highlightedWires;
   private final InstancePainter instancePainter;
-  private List<HighlightedNet> highlightedNets;
+  private NetHighlights highlightedNets;
   private static final boolean HIGHLIGHT_PIN_DOTS = true;
 
   public ComponentDrawContext(
@@ -68,7 +66,6 @@ public class ComponentDrawContext {
     this.showColor = true;
     this.printView = printView;
     this.highlightedWires = WireSet.EMPTY;
-    this.highlightedNets = Collections.emptyList();
     this.instancePainter = new InstancePainter(this, null);
   }
 
@@ -184,11 +181,7 @@ public class ComponentDrawContext {
     final var pt = e.getLocation();
     int x = pt.getX();
     int y = pt.getY();
-    if (getShowState()) {
-      g.setColor(getPinColor(pt));
-    } else {
-      g.setColor(Color.BLACK);
-    }
+    g.setColor(getPinColor(pt));
     drawPinMarker(x, y);
     g.setColor(curColor);
     if (dir == Direction.EAST) {
@@ -206,11 +199,7 @@ public class ComponentDrawContext {
     final var curColor = g.getColor();
     for (final var e : comp.getEnds()) {
       final var pt = e.getLocation();
-      if (getShowState()) {
-        g.setColor(getPinColor(pt));
-      } else {
-        g.setColor(Color.BLACK);
-      }
+      g.setColor(getPinColor(pt));
       drawPinMarker(pt.getX(), pt.getY());
     }
     g.setColor(curColor);
@@ -329,24 +318,22 @@ public class ComponentDrawContext {
     drawRoundBounds(comp, comp.getBounds(), color);
   }
 
-  public List<HighlightedNet> getHighlightedNets() {
+  public NetHighlights getHighlightedNets() {
     return highlightedNets;
   }
 
-  public void setHighlightedNets(List<HighlightedNet> value) {
-    this.highlightedNets = value == null ? Collections.emptyList() : value;
+  public void setHighlightedNets(NetHighlights value) {
+    this.highlightedNets = value;
   }
 
   public Color getPinColor(Location pt) {
-    final Value val = getCircuitState().getValue(pt);
+    final CircuitState state = getCircuitState();
 
-    if(!HIGHLIGHT_PIN_DOTS)
-      return val.getColor();
+    if (state == null || !getShowState()) return Value.multiColor;
 
-    for (HighlightedNet net : highlightedNets) {
-      if (net.getPoints().contains(pt))
-        return net.getColor().getColor(val);
-    }
-    return val.getColor();
+    final Value val = state.getValue(pt);
+    final NetHighlights.NetColor netColor = (HIGHLIGHT_PIN_DOTS && highlightedNets != null) ? highlightedNets.getColorAt(pt) : null;
+
+    return netColor != null ? val.getColor(netColor.getLow(), netColor.getHigh(), netColor.getBus()) : val.getColor();
   }
 }

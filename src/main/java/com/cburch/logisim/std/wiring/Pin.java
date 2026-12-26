@@ -984,7 +984,7 @@ public class Pin extends InstanceFactory {
       g2.rotate(rotation);
       Color col = g.getColor();
       if (isBus) {
-        g.setColor(Value.multiColor);
+        g.setColor(painter.getShowState() ? LineColor : Color.BLACK);
         GraphicsUtil.switchToWidth(g, Wire.WIDTH_BUS);
         g.drawLine(Wire.WIDTH_BUS / 2 - 5, 0, 0, 0);
         GraphicsUtil.switchToWidth(g, 2);
@@ -1048,7 +1048,7 @@ public class Pin extends InstanceFactory {
       g2.rotate(rotation);
       final var col = g.getColor();
       if (isBus) {
-        g.setColor(Value.multiColor);
+        g.setColor(painter.getShowState() ? LineColor : Color.BLACK);
         GraphicsUtil.switchToWidth(g, Wire.WIDTH_BUS);
         g.drawLine(-3, 0, -Wire.WIDTH_BUS / 2, 0);
         GraphicsUtil.switchToWidth(g, 2);
@@ -1195,12 +1195,13 @@ public class Pin extends InstanceFactory {
     int y = bds.getY();
     GraphicsUtil.switchToWidth(g, 2);
     g.setColor(new Color(AppPreferences.COMPONENT_COLOR.get()));
+    final Color leadColor = painter.getPortColor(0);
     if (IsOutput) {
       drawOutputShape(
-          painter, x + 1, y + 1, bds.getWidth() - 1, bds.getHeight() - 1, found.getColor(), false);
+          painter, x + 1, y + 1, bds.getWidth() - 1, bds.getHeight() - 1, leadColor, false);
     } else {
       drawInputShape(
-          painter, x + 1, y + 1, bds.getWidth() - 1, bds.getHeight() - 1, found.getColor(), false);
+          painter, x + 1, y + 1, bds.getWidth() - 1, bds.getHeight() - 1, leadColor, false);
     }
     painter.drawLabel();
     painter.drawPorts();

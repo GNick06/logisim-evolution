@@ -190,6 +190,13 @@ public class InstancePainter implements InstanceState {
         : Value.UNKNOWN;
   }
 
+  public Color getPortColor(int portIndex) {
+    if (comp == null || portIndex < 0 || portIndex >= comp.getEnds().size())
+      return Color.BLACK;
+    final Location loc = comp.getEnd(portIndex).getLocation();
+    return context.getPinColor(loc);
+  }
+
   //
   // methods related to the circuit state
   //

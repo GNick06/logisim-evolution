@@ -41,7 +41,7 @@ public class ComponentDrawContext {
   private WireSet highlightedWires;
   private final InstancePainter instancePainter;
   private List<HighlightedNet> highlightedNets;
-  private static final boolean HIGHLIGHT_PIN_DOTS = false;
+  private static final boolean HIGHLIGHT_PIN_DOTS = true;
 
   public ComponentDrawContext(
       java.awt.Component dest,
@@ -337,7 +337,7 @@ public class ComponentDrawContext {
     this.highlightedNets = value == null ? Collections.emptyList() : value;
   }
 
-  private Color getPinColor(Location pt) {
+  public Color getPinColor(Location pt) {
     final Value val = getCircuitState().getValue(pt);
 
     if(!HIGHLIGHT_PIN_DOTS)

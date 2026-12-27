@@ -944,7 +944,7 @@ public class CircuitWires {
     final var isValid = cmap.isValid();
 
     final boolean hasHidden = !CollectionUtil.isNullOrEmpty(hidden);
-    final Map<WireBundle, NetHighlights.NetColor> highlightedBundles = resolveHighlightedBundles(cmap, context.getHighlightedNets(), hasHidden);
+    final Map<WireBundle, NetColor> highlightedBundles = resolveHighlightedBundles(cmap, context.getHighlightedNets(), hasHidden);
 
     if (CollectionUtil.isNullOrEmpty(hidden)) {
       for (final var wire : wires) {
@@ -1151,10 +1151,10 @@ public class CircuitWires {
     return new WireSet(wires);
   }
 
-  private Map<WireBundle, NetHighlights.NetColor> resolveHighlightedBundles(Connectivity cmap, NetHighlights netHighlights, boolean hasHidden) {
+  private Map<WireBundle, NetColor> resolveHighlightedBundles(Connectivity cmap, NetHighlights netHighlights, boolean hasHidden) {
     if (netHighlights == null || netHighlights.isEmpty()) return Collections.emptyMap();
 
-    final Map<WireBundle, NetHighlights.NetColor> bundles = new HashMap<>();
+    final Map<WireBundle, NetColor> bundles = new HashMap<>();
     final Iterator<NetHighlights.Entry> it = netHighlights.getEntries().iterator();
     while (it.hasNext()) {
       final NetHighlights.Entry entry = it.next();
@@ -1179,13 +1179,11 @@ public class CircuitWires {
     return bundles;
   }
 
-  private Color getWireColor(WireBundle wb, Value val, boolean showState, boolean isValid, Map<WireBundle, NetHighlights.NetColor> highlightedBundles) {
+  private Color getWireColor(WireBundle wb, Value val, boolean showState, boolean isValid, Map<WireBundle, NetColor> highlightedBundles) {
     if (!wb.isValid()) return Value.widthErrorColor;
-    final NetHighlights.NetColor netColor = highlightedBundles.get(wb);
-    if (!showState) return netColor != null ? netColor.getBus() : Value.multiColor;
-    if (!isValid) return Value.nilColor;
+    if (showState && !isValid) return Value.nilColor;
 
-    return netColor != null ? val.getColor(netColor.getLow(), netColor.getHigh(), netColor.getBus()) : val.getColor();
+    return NetColor.resolveColor(highlightedBundles.get(wb), val, showState);
   }
 
   void propagate(CircuitState circState, ArrayList<Propagator.SimulatorEvent> dirtyPoints) {

@@ -11,98 +11,74 @@ package com.cburch.logisim.circuit;
 
 import com.cburch.logisim.data.Location;
 import java.awt.Color;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Set;
+import java.util.HashMap;
+import java.util.Map;
 
 public class NetHighlights {
   static final NetColor[] DEFAULT_PALETTE = {
-          new NetColor(new Color(0, 120, 140), new Color(0, 215, 240)),    // cyan
-          new NetColor(new Color(95, 25, 145), new Color(185, 95, 255)),   // purple
-          new NetColor(new Color(155, 35, 105), new Color(255, 140, 205)),   // magenta
-          new NetColor(new Color(145, 110, 0), new Color(235, 190, 0)),    // gold
-          new NetColor(new Color(65, 85, 105), new Color(135, 155, 190)),  // slate / steel
-          new NetColor(new Color(110, 60, 25), new Color(205, 135, 80)),   // brown / tan
+          new NetColor(new Color(0, 120, 140), new Color(0, 215, 240)),     // cyan
+          new NetColor(new Color(95, 25, 145), new Color(185, 95, 255)),    // purple
+          new NetColor(new Color(155, 35, 105), new Color(255, 140, 205)),  // magenta
+          new NetColor(new Color(145, 110, 0), new Color(235, 190, 0)),     // gold
+          new NetColor(new Color(65, 85, 105), new Color(135, 155, 190)),   // slate / steel
+          new NetColor(new Color(110, 60, 25), new Color(205, 135, 80)),    // brown / tan
   };
 
-  static final class Entry {
-    private Set<Location> points;
-    private NetColor color;
+  private final Map<Location, NetColor> colors = new HashMap<>();   // Maps a given location to a colorset
 
-    Entry(Collection<Location> points, NetColor color) {
-      this.points = points == null ? Collections.emptySet() : new HashSet<>(points);
-      this.color = color;
-    }
+  public boolean isEmpty() {return colors.isEmpty();}
 
-    boolean intersects(Collection<Location> other) {
-      return other != null && !Collections.disjoint(points, other);
-    }
-
-    Set<Location> getPoints() {return points;}
-
-    void setPoints(Set<Location> points) {
-      this.points = points != null ? points : Collections.emptySet();
-    }
-
-    NetColor getColor() {return color;}
-  }
-
-  private final List<Entry> entries = new ArrayList<>();
-
-  public boolean isEmpty() {return entries.isEmpty();}
-
-  public void clear() {entries.clear();}
+  public void clear() {colors.clear();}
 
   public void cycle(Collection<Location> netPoints, boolean isReverse) {
     if (netPoints == null || netPoints.isEmpty()) return;
 
-    Entry existing = null;
-    final Iterator<Entry> it = entries.iterator();
-    while (it.hasNext()) {
-      final Entry entry = it.next();
-      if (entry.intersects(netPoints)) {
-        if (existing == null)
-          existing = entry;
-        else
-          it.remove();
+    NetColor current = null;
+    for (final Location pt : netPoints) {
+      final NetColor c = colors.get(pt);
+      if (c != null) {
+        current = c;
+        break;
       }
     }
-
-    if (existing == null) {
-      final NetColor first = isReverse ? DEFAULT_PALETTE[DEFAULT_PALETTE.length - 1] : DEFAULT_PALETTE[0];
-      entries.add(new Entry(netPoints, first));
-      return;
+    final NetColor next = nextColor(current, isReverse);
+    if (next == null)
+      colors.keySet().removeAll(netPoints);
+    else {
+      for (final Location pt : netPoints)
+        colors.put(pt, next);
     }
+  }
 
-    int currentIndex = -1;
+  private static NetColor nextColor(NetColor current, boolean isReverse) {
+    if (current == null)
+      return isReverse ? DEFAULT_PALETTE[DEFAULT_PALETTE.length - 1] : DEFAULT_PALETTE[0];
+
+    int idx = -1;
     for (int i = 0; i < DEFAULT_PALETTE.length; i++) {
-      if (DEFAULT_PALETTE[i].equals(existing.color)) {
-        currentIndex = i;
+      if (DEFAULT_PALETTE[i].equals(current)) {
+        idx = i;
         break;
       }
     }
 
-    final int nextIndex = isReverse ? currentIndex - 1 : currentIndex + 1;
-    if (currentIndex == -1 || nextIndex < 0 || nextIndex >= DEFAULT_PALETTE.length)
-      entries.remove(existing);
-    else {
-      existing.color = DEFAULT_PALETTE[nextIndex];
-      existing.points = new HashSet<>(netPoints);
-    }
+    final int nextIdx = isReverse ? idx - 1 : idx + 1;
+    if (idx == -1 || nextIdx < 0 || nextIdx >= DEFAULT_PALETTE.length) return null;
+    return DEFAULT_PALETTE[nextIdx];
   }
 
   public NetColor getColorAt(Location pt) {
-    for (final Entry entry : entries)
-      if (entry.points.contains(pt))
-        return entry.color;
-    return null;
+    return colors.get(pt);
   }
 
-  List<Entry> getEntries() {
-    return entries;
+  Map<Location, NetColor> getColors() {
+    return Collections.unmodifiableMap(colors);
+  }
+
+  void replaceAll(Map<Location, NetColor> refreshed) {
+    colors.clear();
+    colors.putAll(refreshed);
   }
 }

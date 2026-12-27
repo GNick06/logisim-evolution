@@ -250,12 +250,12 @@ class CanvasPainter implements PropertyChangeListener {
     highlightedWires = value == null ? WireSet.EMPTY : value;
   }
 
-  void toggleHighlightedNet(Circuit circ, Wire wire, boolean reverse) {
+  void toggleHighlightedNet(Circuit circ, Wire wire, boolean isReverse) {
     if (circ == null || wire == null) return;
     final Set<Location> pts = circ.getWireSet(wire).getPoints();
     if (pts.isEmpty()) return;
     final NetHighlights nets = highlightedNets.computeIfAbsent(circ, k -> new NetHighlights());
-    nets.cycle(pts, reverse);
+    nets.cycle(pts, isReverse);
     if(nets.isEmpty()) highlightedNets.remove(circ);
   }
 

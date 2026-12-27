@@ -29,13 +29,13 @@ public class NetHighlightsTest {
     final Color high = new Color(110, 120, 130);
     final Color bus = new Color(5, 10 ,15);
 
-    final NetHighlights.NetColor c1 = new NetHighlights.NetColor(low, high, bus);
-    final NetHighlights.NetColor c2 = new NetHighlights.NetColor(new Color(10, 20, 30), new Color(110, 120, 130), new Color(5, 10 ,15));
+    final NetColor c1 = new NetColor(low, high, bus);
+    final NetColor c2 = new NetColor(new Color(10, 20, 30), new Color(110, 120, 130), new Color(5, 10 ,15));
 
     assertEquals(c1, c2);
     assertEquals(c1.hashCode(), c2.hashCode());
-    assertNotEquals(c1, new NetHighlights.NetColor(Color.BLACK, high, bus));
-    assertEquals(low, new NetHighlights.NetColor(low, high).getBus());
+    assertNotEquals(c1, new NetColor(Color.BLACK, high, bus));
+    assertEquals(low, new NetColor(low, high).getBus());
   }
 
   @Test
@@ -63,7 +63,7 @@ public class NetHighlightsTest {
     assertTrue(highlights.isEmpty());
     assertNull(highlights.getColorAt(p1));
 
-   for (final NetHighlights.NetColor expected : NetHighlights.DEFAULT_PALETTE) {
+   for (final NetColor expected : NetHighlights.DEFAULT_PALETTE) {
      highlights.cycle(net, false);
      assertFalse(highlights.isEmpty());
      assertEquals(expected, highlights.getColorAt(p1));

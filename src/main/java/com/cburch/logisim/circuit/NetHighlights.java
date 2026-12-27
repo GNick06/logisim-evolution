@@ -10,7 +10,6 @@
 package com.cburch.logisim.circuit;
 
 import com.cburch.logisim.data.Location;
-import com.cburch.logisim.data.Value;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -18,52 +17,9 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 
 public class NetHighlights {
-  public static final class NetColor {
-    private final Color low;
-    private final Color high;
-    private final Color bus;
-
-    public NetColor(Color low, Color high, Color bus) {
-      this.low = low;
-      this.high = high;
-      this.bus = bus;
-    }
-
-    public NetColor(Color low, Color high) {
-      this(low, high, low);
-    }
-
-    public Color getLow() {
-      return low != null ? low : Value.falseColor;
-    }
-
-    public Color getHigh() {
-      return high != null ? high : Value.trueColor;
-    }
-
-    public Color getBus() {
-      return bus != null ? bus : Value.multiColor;
-    }
-
-    @Override
-    public boolean equals(Object o) {
-      if (this == o) return true;
-
-      if (!(o instanceof NetColor other)) return false;
-
-      return Objects.equals(getLow(), other.getLow()) && Objects.equals(getHigh(), other.getHigh()) && Objects.equals(getBus(), other.getBus());
-    }
-
-    @Override
-    public int hashCode() {
-      return Objects.hash(getLow(), getHigh(), getBus());
-    }
-  }
-
   static final NetColor[] DEFAULT_PALETTE = {
           new NetColor(new Color(0, 120, 140), new Color(0, 215, 240)),    // cyan
           new NetColor(new Color(95, 25, 145), new Color(185, 95, 255)),   // purple
@@ -101,7 +57,7 @@ public class NetHighlights {
 
   public void clear() {entries.clear();}
 
-  public void cycle(Collection<Location> netPoints, boolean reverse) {
+  public void cycle(Collection<Location> netPoints, boolean isReverse) {
     if (netPoints == null || netPoints.isEmpty()) return;
 
     Entry existing = null;
@@ -117,7 +73,7 @@ public class NetHighlights {
     }
 
     if (existing == null) {
-      final NetColor first = reverse ? DEFAULT_PALETTE[DEFAULT_PALETTE.length - 1] : DEFAULT_PALETTE[0];
+      final NetColor first = isReverse ? DEFAULT_PALETTE[DEFAULT_PALETTE.length - 1] : DEFAULT_PALETTE[0];
       entries.add(new Entry(netPoints, first));
       return;
     }
@@ -130,7 +86,7 @@ public class NetHighlights {
       }
     }
 
-    final int nextIndex = reverse ? currentIndex - 1 : currentIndex + 1;
+    final int nextIndex = isReverse ? currentIndex - 1 : currentIndex + 1;
     if (currentIndex == -1 || nextIndex < 0 || nextIndex >= DEFAULT_PALETTE.length)
       entries.remove(existing);
     else {

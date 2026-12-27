@@ -11,6 +11,7 @@ package com.cburch.logisim.comp;
 
 import com.cburch.logisim.circuit.Circuit;
 import com.cburch.logisim.circuit.CircuitState;
+import com.cburch.logisim.circuit.NetColor;
 import com.cburch.logisim.circuit.NetHighlights;
 import com.cburch.logisim.circuit.WireSet;
 import com.cburch.logisim.data.AttributeSet;
@@ -329,11 +330,11 @@ public class ComponentDrawContext {
   public Color getPinColor(Location pt) {
     final CircuitState state = getCircuitState();
 
-    if (state == null || !getShowState()) return Value.multiColor;
+    if (state == null || !getShowState()) return Color.BLACK;
 
     final Value val = state.getValue(pt);
-    final NetHighlights.NetColor netColor = (HIGHLIGHT_PIN_DOTS && highlightedNets != null) ? highlightedNets.getColorAt(pt) : null;
+    final NetColor netColor = (HIGHLIGHT_PIN_DOTS && highlightedNets != null) ? highlightedNets.getColorAt(pt) : null;
 
-    return netColor != null ? val.getColor(netColor.getLow(), netColor.getHigh(), netColor.getBus()) : val.getColor();
+    return NetColor.resolveColor(netColor, val, true);
   }
 }

@@ -1155,26 +1155,29 @@ public class CircuitWires {
     if (netHighlights == null || netHighlights.isEmpty()) return Collections.emptyMap();
 
     final Map<WireBundle, NetColor> bundles = new HashMap<>();
-    final Iterator<NetHighlights.Entry> it = netHighlights.getEntries().iterator();
-    while (it.hasNext()) {
-      final NetHighlights.Entry entry = it.next();
-      WireBundle resolved = null;
-      for (final Location loc : entry.getPoints()) {
-        if (!points.getWires(loc).isEmpty()) {
-          resolved = cmap.getBundleAt(loc);
-          if (resolved != null) break;
-        }
-      }
-      if (resolved == null) {
-        if (!hasHidden) it.remove();
-      }
-      else if (!bundles.containsKey(resolved)) {
-        bundles.put(resolved, entry.getColor());
-        final HashSet<Location> refreshed = new HashSet<>();
-        for (final Location pt : resolved.xpoints)
-          if (!points.getWires(pt).isEmpty()) refreshed.add(pt);
-        if (!refreshed.isEmpty()) entry.setPoints(refreshed);
-        }
+    final Set<WireBundle> conflicts = new HashSet<>();
+
+    // Add to the bundle all the WireBundles in active location and remove any collisions from the bundle
+    netHighlights.getColors().forEach((loc, color) -> {
+      if (points.getWires(loc).isEmpty()) return;
+      final WireBundle wb = cmap.getBundleAt(loc);
+      if (wb == null) return;
+
+      final NetColor existing = bundles.putIfAbsent(wb, color);
+      if (existing != null && !existing.equals(color))
+        conflicts.add(wb);
+    });
+    bundles.keySet().removeAll(conflicts);
+
+    // Update the saved locations with the current wire endpoints of every WireBundle
+    if (!hasHidden) {
+      final Map<Location, NetColor> refreshed = new HashMap<>();
+      bundles.forEach((wb, color) -> {
+        for (final Location pt : wb.xpoints)
+          if (!points.getWires(pt).isEmpty())
+            refreshed.put(pt, color);
+      });
+      netHighlights.replaceAll(refreshed);
     }
     return bundles;
   }

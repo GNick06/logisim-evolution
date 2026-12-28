@@ -943,10 +943,10 @@ public class CircuitWires {
     final var cmap = getConnectivity();
     final var isValid = cmap.isValid();
 
-    final boolean hasHidden = !CollectionUtil.isNullOrEmpty(hidden);
-    final Map<WireBundle, NetColor> highlightedBundles = resolveHighlightedBundles(cmap, context.getHighlightedNets(), hasHidden);
+    final boolean isNormalDraw = CollectionUtil.isNullOrEmpty(hidden);
+    final Map<WireBundle, NetColor> highlightedBundles = resolveHighlightedBundles(cmap, context.getHighlightedNets(), isNormalDraw);
 
-    if (CollectionUtil.isNullOrEmpty(hidden)) {
+    if (isNormalDraw) {
       for (final var wire : wires) {
         final var s = wire.e0;
         final var t = wire.e1;
@@ -1151,7 +1151,7 @@ public class CircuitWires {
     return new WireSet(wires);
   }
 
-  private Map<WireBundle, NetColor> resolveHighlightedBundles(Connectivity cmap, NetHighlights netHighlights, boolean hasHidden) {
+  private Map<WireBundle, NetColor> resolveHighlightedBundles(Connectivity cmap, NetHighlights netHighlights, boolean canRefreshPoints) {
     if (netHighlights == null || netHighlights.isEmpty()) return Collections.emptyMap();
 
     final Map<WireBundle, NetColor> bundles = new HashMap<>();
@@ -1170,7 +1170,7 @@ public class CircuitWires {
     bundles.keySet().removeAll(conflicts);
 
     // Update the saved locations with the current wire endpoints of every WireBundle
-    if (!hasHidden) {
+    if (canRefreshPoints) {
       final Map<Location, NetColor> refreshed = new HashMap<>();
       bundles.forEach((wb, color) -> {
         for (final Location pt : wb.xpoints)

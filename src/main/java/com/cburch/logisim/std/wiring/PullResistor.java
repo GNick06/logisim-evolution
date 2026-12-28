@@ -194,8 +194,7 @@ public class PullResistor extends InstanceFactory {
     Graphics g = painter.getGraphics();
     g.translate(x, y);
     Value pull = getPullValue(painter.getAttributeSet());
-    Value actual = painter.getPortValue(0);
-    paintBase(painter, pull, pull.getColor(), actual.getColor());
+    paintBase(painter, pull, painter.getPortColor(0, pull), painter.getPortColor(0));
     g.translate(-x, -y);
     painter.drawPorts();
   }

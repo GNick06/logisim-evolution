@@ -42,8 +42,7 @@ public class NetColor {
   }
 
   public static Color resolveColor(NetColor color, Value val, boolean showState) {
-    if (!showState)
-      return color != null ? color.bus : Color.BLACK;
+    if (!showState) return Color.BLACK;
     return color != null ? val.getColor(color.low, color.high, color.bus) : val.getColor();
   }
 

@@ -9,25 +9,25 @@
 
 package com.cburch.logisim.circuit;
 
-import com.cburch.logisim.data.BitWidth;
-import com.cburch.logisim.data.Location;
-import com.cburch.logisim.data.Value;
-import org.junit.jupiter.api.Test;
-import java.awt.Color;
-import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import com.cburch.logisim.data.BitWidth;
+import com.cburch.logisim.data.Location;
+import com.cburch.logisim.data.Value;
+import org.junit.jupiter.api.Test;
+import java.awt.Color;
+import java.util.Set;
 
 public class NetHighlightsTest {
   @Test
   public void testNetColorEqualityAndHashCode() {
     final Color low = new Color(10, 20, 30);
     final Color high = new Color(110, 120, 130);
-    final Color bus = new Color(5, 10 ,15);
+    final Color bus = new Color(5, 10, 15);
 
     final NetColor c1 = new NetColor(low, high, bus);
     final NetColor c2 = new NetColor(new Color(10, 20, 30), new Color(110, 120, 130), new Color(5, 10 ,15));
@@ -51,6 +51,32 @@ public class NetHighlightsTest {
     assertEquals(Value.errorColor, Value.createError(BitWidth.create(4)).getColor(low, high, bus));
     assertEquals(Value.nilColor, Value.NIL.getColor(low, high, bus));
     assertEquals(Value.unknownColor, Value.UNKNOWN.getColor(low, high, bus));
+  }
+
+  @Test
+  public void testNetColorResolveColor() {
+    final Color low = new Color(0, 120, 140);
+    final Color high = new Color(0, 215, 240);
+    final Color bus = new Color(20, 30, 40);
+    final NetColor color = new NetColor(low, high, bus);
+
+    // When showState is false, always returns Color.BLACK
+    assertEquals(Color.BLACK, NetColor.resolveColor(color, Value.TRUE, false));
+    assertEquals(Color.BLACK, NetColor.resolveColor(color, Value.FALSE, false));
+    assertEquals(Color.BLACK, NetColor.resolveColor(null, Value.TRUE, false));
+
+    // When showState is true and custom net color is provided
+    assertEquals(high, NetColor.resolveColor(color, Value.TRUE, true));
+    assertEquals(low, NetColor.resolveColor(color, Value.FALSE, true));
+    assertEquals(bus, NetColor.resolveColor(color, Value.createKnown(4, 0b1010), true));
+    assertEquals(Value.errorColor, NetColor.resolveColor(color, Value.ERROR, true));
+    assertEquals(Value.nilColor, NetColor.resolveColor(color, Value.NIL, true));
+    assertEquals(Value.unknownColor, NetColor.resolveColor(color, Value.UNKNOWN, true));
+
+    // When color is null, it should trigger dynamically the fallback to Logisim's default Value.getColor()
+    assertEquals(Value.trueColor, NetColor.resolveColor(null, Value.TRUE, true));
+    assertEquals(Value.falseColor, NetColor.resolveColor(null, Value.FALSE, true));
+    assertEquals(Value.multiColor, NetColor.resolveColor(null, Value.createKnown(4, 0b1010), true));
   }
 
   @Test

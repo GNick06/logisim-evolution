@@ -327,14 +327,13 @@ public class ComponentDrawContext {
     this.highlightedNets = value;
   }
 
+  public Color getPinColor(Location pt, Value val) {
+    final NetColor netColor = (HIGHLIGHT_PIN_DOTS && highlightedNets != null) ? highlightedNets.getColorAt(pt) : null;
+    return NetColor.resolveColor(netColor, val, getShowState());
+  }
+
   public Color getPinColor(Location pt) {
     final CircuitState state = getCircuitState();
-
-    if (state == null || !getShowState()) return Color.BLACK;
-
-    final Value val = state.getValue(pt);
-    final NetColor netColor = (HIGHLIGHT_PIN_DOTS && highlightedNets != null) ? highlightedNets.getColorAt(pt) : null;
-
-    return NetColor.resolveColor(netColor, val, true);
+    return getPinColor(pt, state == null ? Value.NIL : state.getValue(pt));
   }
 }

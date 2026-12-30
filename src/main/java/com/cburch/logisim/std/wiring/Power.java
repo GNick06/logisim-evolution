@@ -89,8 +89,7 @@ public class Power extends InstanceFactory {
       if (val == Value.NIL || val.isUnknown()) {
         final BitWidth width = painter.getAttributeValue(StdAttr.WIDTH);
         g.setColor(Value.repeat(Value.TRUE, width.getWidth()).getColor());
-      }
-      else {
+      } else {
         g.setColor(painter.getPortColor(0));
       }
     }

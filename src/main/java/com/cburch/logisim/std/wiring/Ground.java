@@ -77,8 +77,7 @@ public class Ground extends InstanceFactory {
       if (val == Value.NIL || val.isUnknown()) {
         final BitWidth width = painter.getAttributeValue(StdAttr.WIDTH);
         g.setColor(Value.repeat(Value.FALSE, width.getWidth()).getColor());
-      }
-      else {
+      } else {
         g.setColor(painter.getPortColor(0));
       }
     }

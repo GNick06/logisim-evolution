@@ -41,9 +41,9 @@ public class NetColor {
     return bus;
   }
 
-  public static Color resolveColor(NetColor color, Value val, boolean showState) {
+  public static Color resolveColor(NetColor color, Value value, boolean showState) {
     if (!showState) return Color.BLACK;
-    return color != null ? val.getColor(color.low, color.high, color.bus) : val.getColor();
+    return color != null ? value.getColor(color.low, color.high, color.bus) : value.getColor();
   }
 
   @Override
@@ -52,7 +52,7 @@ public class NetColor {
 
     if (!(o instanceof NetColor other)) return false;
 
-    return Objects.equals(low, other.getLow()) && Objects.equals(high, other.getHigh()) && Objects.equals(bus, other.getBus());
+    return Objects.equals(low, other.low) && Objects.equals(high, other.high) && Objects.equals(bus, other.bus);
   }
 
   @Override

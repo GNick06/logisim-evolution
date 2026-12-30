@@ -1154,39 +1154,39 @@ public class CircuitWires {
   private Map<WireBundle, NetColor> resolveHighlightedBundles(Connectivity cmap, NetHighlights netHighlights, boolean canRefreshPoints) {
     if (netHighlights == null || netHighlights.isEmpty()) return Collections.emptyMap();
 
-    final Map<WireBundle, NetColor> bundles = new HashMap<>();
-    final Set<WireBundle> conflicts = new HashSet<>();
+    final Map<WireBundle, NetColor> bundleColors = new HashMap<>();
+    final Set<WireBundle> conflictingBundles = new HashSet<>();
 
-    // Add to the bundle all the WireBundles in active location and remove any collisions from the bundle
-    netHighlights.getColors().forEach((loc, color) -> {
+    // Map each active location's WireBundle to its color and track color conflicts
+    netHighlights.getLocationColors().forEach((loc, color) -> {
       if (points.getWires(loc).isEmpty()) return;
       final WireBundle wb = cmap.getBundleAt(loc);
       if (wb == null) return;
 
-      final NetColor existing = bundles.putIfAbsent(wb, color);
-      if (existing != null && !existing.equals(color))
-        conflicts.add(wb);
+      final NetColor existingColor = bundleColors.putIfAbsent(wb, color);
+      if (existingColor != null && !existingColor.equals(color))
+        conflictingBundles.add(wb);
     });
-    bundles.keySet().removeAll(conflicts);
+    bundleColors.keySet().removeAll(conflictingBundles);
 
     // Update the saved locations with the current wire endpoints of every WireBundle
     if (canRefreshPoints) {
-      final Map<Location, NetColor> refreshed = new HashMap<>();
-      bundles.forEach((wb, color) -> {
+      final Map<Location, NetColor> refreshedLocationColors = new HashMap<>();
+      bundleColors.forEach((wb, color) -> {
         for (final Location pt : wb.xpoints)
           if (!points.getWires(pt).isEmpty())
-            refreshed.put(pt, color);
+            refreshedLocationColors.put(pt, color);
       });
-      netHighlights.replaceAll(refreshed);
+      netHighlights.replaceAll(refreshedLocationColors);
     }
-    return bundles;
+    return bundleColors;
   }
 
-  private Color getWireColor(WireBundle wb, Value val, boolean showState, boolean isValid, Map<WireBundle, NetColor> highlightedBundles) {
-    if (!wb.isValid()) return Value.widthErrorColor;
-    if (showState && !isValid) return Value.nilColor;
+  private Color getWireColor(WireBundle bundle, Value val, boolean showState, boolean isConnectivityValid, Map<WireBundle, NetColor> highlightedBundles) {
+    if (!bundle.isValid()) return Value.widthErrorColor;
+    if (showState && !isConnectivityValid) return Value.nilColor;
 
-    return NetColor.resolveColor(highlightedBundles.get(wb), val, showState);
+    return NetColor.resolveColor(highlightedBundles.get(bundle), val, showState);
   }
 
   void propagate(CircuitState circState, ArrayList<Propagator.SimulatorEvent> dirtyPoints) {

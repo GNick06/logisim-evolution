@@ -185,9 +185,8 @@ public class PokeTool extends Tool {
     if (pokeCaret != null) {
       pokeCaret.keyPressed(e);
       canvas.getProject().repaintCanvas();
-    }
-    else if (e.getKeyCode() == KeyEvent.VK_ESCAPE && e.isShiftDown()) {
-      canvas.clearHighlightedNets(canvas.getCircuit());
+    } else if (e.getKeyCode() == KeyEvent.VK_ESCAPE && e.isShiftDown()) {
+      canvas.clearHighlightedNets();
       canvas.setHighlightedWires(WireSet.EMPTY);
       canvas.getProject().repaintCanvas();
     }
@@ -248,11 +247,11 @@ public class PokeTool extends Tool {
         if (c instanceof Wire wire) {
           if (e.isShiftDown()) {
             final CircuitState state = canvas.getCircuitState();
-            final Value val = state == null ? Value.NIL : state.getValue(wire.getEnd0());
+            final Value wireValue = state == null ? Value.NIL : state.getValue(wire.getEnd0());
 
-            if (!val.isErrorValue() && val != Value.NIL && val != Value.UNKNOWN) {
-              final boolean reverse = SwingUtilities.isRightMouseButton(e);
-              canvas.toggleHighlightedNet(circ, wire, reverse);
+            if (!wireValue.isErrorValue() && wireValue != Value.NIL && wireValue != Value.UNKNOWN) {
+              final boolean isReverse = SwingUtilities.isRightMouseButton(e);
+              canvas.toggleHighlightedNet(state, wire, isReverse);
               dirty = true;
             }
             break;

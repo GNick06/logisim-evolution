@@ -190,10 +190,10 @@ public class InstancePainter implements InstanceState {
         : Value.UNKNOWN;
   }
 
-  public Color getPortColor(int portIndex, Value val) {
-    if (comp == null | portIndex < 0 || portIndex >= comp.getEnds().size())
+  public Color getPortColor(int portIndex, Value value) {
+    if (comp == null || portIndex < 0 || portIndex >= comp.getEnds().size())
       return Value.multiColor;
-    return context.getPinColor(comp.getEnd(portIndex).getLocation(), val);
+    return context.getPinColor(comp.getEnd(portIndex).getLocation(), value);
   }
 
   public Color getPortColor(int portIndex) {

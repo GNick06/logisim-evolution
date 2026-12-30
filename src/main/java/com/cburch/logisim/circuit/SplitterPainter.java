@@ -217,7 +217,6 @@ class SplitterPainter {
         }
         g.drawLine(x0, y0 + parms.getSpine1Y() / 4, x0, spine0y);
       }
-      //g.setColor(Value.multiColor);
       if (fanout <= 1) { // spine is empty
         int diam = SPINE_DOT;
         g.fillOval(spine0x - diam / 2, spine0y - diam / 2, diam, diam);

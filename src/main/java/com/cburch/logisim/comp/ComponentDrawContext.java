@@ -40,7 +40,7 @@ public class ComponentDrawContext {
   private WireSet highlightedWires;
   private final InstancePainter instancePainter;
   private NetHighlights highlightedNets;
-  private static final boolean HIGHLIGHT_PIN_DOTS = true;
+  private static final boolean HIGHLIGHT_PORTS_AND_LEADS = true;
 
   public ComponentDrawContext(
       java.awt.Component dest,
@@ -327,13 +327,13 @@ public class ComponentDrawContext {
     this.highlightedNets = value;
   }
 
-  public Color getPinColor(Location pt, Value val) {
-    final NetColor netColor = (HIGHLIGHT_PIN_DOTS && highlightedNets != null) ? highlightedNets.getColorAt(pt) : null;
-    return NetColor.resolveColor(netColor, val, getShowState());
+  public Color getPinColor(Location loc, Value value) {
+    final NetColor netColor = (HIGHLIGHT_PORTS_AND_LEADS && highlightedNets != null) ? highlightedNets.getColorAt(loc) : null;
+    return NetColor.resolveColor(netColor, value, getShowState());
   }
 
-  public Color getPinColor(Location pt) {
+  public Color getPinColor(Location loc) {
     final CircuitState state = getCircuitState();
-    return getPinColor(pt, state == null ? Value.NIL : state.getValue(pt));
+    return this.getPinColor(loc, state == null ? Value.NIL : state.getValue(loc));
   }
 }

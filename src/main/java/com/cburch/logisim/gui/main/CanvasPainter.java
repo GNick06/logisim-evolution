@@ -10,12 +10,12 @@
 package com.cburch.logisim.gui.main;
 
 import com.cburch.logisim.circuit.Circuit;
+import com.cburch.logisim.circuit.CircuitState;
 import com.cburch.logisim.circuit.NetHighlights;
 import com.cburch.logisim.circuit.Wire;
 import com.cburch.logisim.circuit.WireSet;
 import com.cburch.logisim.comp.Component;
 import com.cburch.logisim.comp.ComponentDrawContext;
-import com.cburch.logisim.data.Location;
 import com.cburch.logisim.data.Value;
 import com.cburch.logisim.gui.generic.GridPainter;
 import com.cburch.logisim.prefs.AppPreferences;
@@ -41,7 +41,7 @@ class CanvasPainter implements PropertyChangeListener {
   private Component haloedComponent = null;
   private Circuit haloedCircuit = null;
   private WireSet highlightedWires = WireSet.EMPTY;
-  private final Map<Circuit, NetHighlights> highlightedNets = new HashMap<>();
+  private final Map<CircuitState, NetHighlights> netHighlightsByState = new HashMap<>();
 
   CanvasPainter(Canvas canvas) {
     this.canvas = canvas;
@@ -145,7 +145,7 @@ class CanvasPainter implements PropertyChangeListener {
     final var circState = proj.getCircuitState();
     final var context = new ComponentDrawContext(canvas, circ, circState, base, g, false);
     context.setHighlightedWires(highlightedWires);
-    context.setHighlightedNets(highlightedNets.get(circ));
+    context.setHighlightedNets(netHighlightsByState.get(circState));
     circ.draw(context, hidden);
     if (!(proj.getTool() instanceof PokeTool)) {
       sel.draw(context, hidden);
@@ -250,21 +250,15 @@ class CanvasPainter implements PropertyChangeListener {
     highlightedWires = value == null ? WireSet.EMPTY : value;
   }
 
-  void toggleHighlightedNet(Circuit circ, Wire wire, boolean isReverse) {
-    if (circ == null || wire == null) return;
-    final Set<Location> pts = circ.getWireSet(wire).getPoints();
-    if (pts.isEmpty()) return;
-    final NetHighlights nets = highlightedNets.computeIfAbsent(circ, k -> new NetHighlights());
-    nets.cycle(pts, isReverse);
-    if(nets.isEmpty()) highlightedNets.remove(circ);
+  void toggleHighlightedNet(CircuitState state, Wire wire, boolean isReverse) {
+    NetHighlights.toggleHierarchy(netHighlightsByState, state, wire, isReverse);
   }
 
-  void clearHighlightedNets(Circuit circ) {
-    if (circ == null) {
-      highlightedNets.clear();
-    }
-    else {
-      highlightedNets.remove(circ);
-    }
+  void clearHighlightedNets() {
+    netHighlightsByState.clear();
+  }
+
+  void clearHighlightedNetsForCircuit(Circuit circ) {
+    netHighlightsByState.keySet().removeIf(s -> s.getCircuit() == circ);
   }
 }

@@ -986,7 +986,7 @@ public class Pin extends InstanceFactory {
       Color col = g.getColor();
       if (painter.getShowState()) g.setColor(LineColor);
       final int wireWidth = isBus ? Wire.WIDTH_BUS : Wire.WIDTH;
-      final int xStart = isBus ? Wire.WIDTH_BUS / 2 -5 : -5;
+      final int xStart = isBus ? Wire.WIDTH_BUS / 2 - 5 : -5;
       GraphicsUtil.switchToWidth(g, wireWidth);
       g.drawLine(xStart, 0, 0, 0);
       GraphicsUtil.switchToWidth(g, 2);

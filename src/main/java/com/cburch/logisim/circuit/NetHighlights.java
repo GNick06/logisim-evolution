@@ -9,47 +9,32 @@
 
 package com.cburch.logisim.circuit;
 
+import com.cburch.logisim.comp.Component;
 import com.cburch.logisim.data.Location;
+import com.cburch.logisim.instance.Instance;
+
 import java.awt.Color;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 public class NetHighlights {
   static final NetColor[] DEFAULT_PALETTE = {
-          new NetColor(new Color(0, 120, 140), new Color(0, 215, 240)),     // cyan
-          new NetColor(new Color(95, 25, 145), new Color(185, 95, 255)),    // purple
-          new NetColor(new Color(155, 35, 105), new Color(255, 140, 205)),  // magenta
-          new NetColor(new Color(145, 110, 0), new Color(235, 190, 0)),     // gold
-          new NetColor(new Color(65, 85, 105), new Color(135, 155, 190)),   // slate / steel
-          new NetColor(new Color(110, 60, 25), new Color(205, 135, 80)),    // brown / tan
+      new NetColor(new Color(0, 120, 140), new Color(0, 215, 240)),     // cyan
+      new NetColor(new Color(95, 25, 145), new Color(185, 95, 255)),    // purple
+      new NetColor(new Color(155, 35, 105), new Color(255, 140, 205)),  // magenta
+      new NetColor(new Color(145, 110, 0), new Color(235, 190, 0)),     // gold
+      new NetColor(new Color(65, 85, 105), new Color(135, 155, 190)),   // slate / steel
+      new NetColor(new Color(110, 60, 25), new Color(205, 135, 80)),    // brown / tan
   };
 
-  private final Map<Location, NetColor> colors = new HashMap<>();   // Maps a given location to a colorset
+  private final Map<Location, NetColor> locationColors = new HashMap<>();   // Maps each highlighted location to its color set
 
-  public boolean isEmpty() {return colors.isEmpty();}
-
-  public void clear() {colors.clear();}
-
-  public void cycle(Collection<Location> netPoints, boolean isReverse) {
-    if (netPoints == null || netPoints.isEmpty()) return;
-
-    NetColor current = null;
-    for (final Location pt : netPoints) {
-      final NetColor c = colors.get(pt);
-      if (c != null) {
-        current = c;
-        break;
-      }
-    }
-    final NetColor next = nextColor(current, isReverse);
-    if (next == null)
-      colors.keySet().removeAll(netPoints);
-    else {
-      for (final Location pt : netPoints)
-        colors.put(pt, next);
-    }
+  public boolean isEmpty() {
+    return locationColors.isEmpty();
   }
 
   private static NetColor nextColor(NetColor current, boolean isReverse) {
@@ -70,15 +55,88 @@ public class NetHighlights {
   }
 
   public NetColor getColorAt(Location pt) {
-    return colors.get(pt);
+    return locationColors.get(pt);
   }
 
-  Map<Location, NetColor> getColors() {
-    return Collections.unmodifiableMap(colors);
+  Map<Location, NetColor> getLocationColors() {
+    return Collections.unmodifiableMap(locationColors);
   }
 
   void replaceAll(Map<Location, NetColor> refreshed) {
-    colors.clear();
-    colors.putAll(refreshed);
+    locationColors.clear();
+    locationColors.putAll(refreshed);
+  }
+
+  public static void toggleHierarchy(Map<CircuitState, NetHighlights> highlightsByState, CircuitState state, Wire wire, boolean isReverse) {
+    if (state == null || wire == null) return;
+    final Set<Location> netPoints = state.getCircuit().getWireSet(wire).getPoints();
+    if (netPoints.isEmpty()) return;
+
+    final NetHighlights netHighlights = highlightsByState.get(state);
+    final NetColor current = netHighlights != null ? netHighlights.findColor(netPoints) : null;
+    applyColorToHierarchy(highlightsByState, state, netPoints, nextColor(current, isReverse), new HashMap<>());
+  }
+
+  private static void applyColorToHierarchy(Map<CircuitState, NetHighlights> highlightsByState, CircuitState state,
+                                            Set<Location> netPoints, NetColor newColor, Map<CircuitState, Set<Location>> visited) {
+    if (netPoints.isEmpty() || !visited.computeIfAbsent(state, k -> new HashSet<>()).addAll(netPoints)) return;
+
+    if (newColor == null) {
+      final NetHighlights netHighlights = highlightsByState.get(state);
+      if (netHighlights != null) {
+        netHighlights.setColor(netPoints, null);
+        if (netHighlights.isEmpty()) highlightsByState.remove(state);
+      }
+    } else {
+      highlightsByState.computeIfAbsent(state, k -> new NetHighlights()).setColor(netPoints, newColor);
+    }
+    if (state.isSubstate())
+      propagateAcrossSubcircuit(highlightsByState, state.getParentState(), state.getSubcircuit(), netPoints, true, newColor, visited);
+
+    for (final CircuitState child : state.getSubstates()) {
+      propagateAcrossSubcircuit(highlightsByState, child, child.getSubcircuit(), netPoints, false, newColor, visited);
+    }
+  }
+
+  private static void propagateAcrossSubcircuit(Map<CircuitState, NetHighlights> highlightsByState, CircuitState targetState, Component subcircuitComp,
+                                                Set<Location> netPoints, boolean toParent, NetColor newColor, Map<CircuitState, Set<Location>> visited) {
+    if (targetState == null || subcircuitComp == null) return;
+
+    final Instance[] pins = ((CircuitAttributes) subcircuitComp.getAttributeSet()).getPinInstances();
+    final Circuit targetCirc = targetState.getCircuit();
+
+    for (int i = 0; i < pins.length; i++) {
+      final Location pinLoc = pins[i].getLocation();
+      final Location portLoc = subcircuitComp.getEnd(i).getLocation();
+
+      final Location sourceLoc = toParent ? pinLoc : portLoc;
+      final Location targetLoc = toParent ? portLoc : pinLoc;
+
+      if (!netPoints.contains(sourceLoc)) continue;
+
+      final Collection<Wire> connectedWires = targetCirc.getWires(targetLoc);
+      if (!connectedWires.isEmpty()) {
+        final Set<Location> connectedNetPoints = targetCirc.getWireSet(connectedWires.iterator().next()).getPoints();
+        applyColorToHierarchy(highlightsByState, targetState, connectedNetPoints, newColor, visited);
+      }
+    }
+  }
+
+  private NetColor findColor(Collection<Location> netPoints) {
+    for (final Location pt : netPoints) {
+      final NetColor color = locationColors.get(pt);
+      if (color != null) return color;
+    }
+    return null;
+  }
+
+  private void setColor(Collection<Location> netPoints, NetColor color) {
+    if (color == null) {
+      locationColors.keySet().removeAll(netPoints);
+    } else {
+      for (final Location pt : netPoints) {
+        locationColors.put(pt, color);
+      }
+    }
   }
 }

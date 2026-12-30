@@ -836,9 +836,13 @@ public class Canvas extends JPanel
     painter.setHighlightedWires(value);
   }
 
-  public void toggleHighlightedNet(Circuit circ, Wire wire, boolean reverse) {painter.toggleHighlightedNet(circ, wire, reverse);}
+  public void toggleHighlightedNet(CircuitState state, Wire wire, boolean reverse) {
+    painter.toggleHighlightedNet(state, wire, reverse);
+  }
 
-  public void clearHighlightedNets(Circuit circ) {painter.clearHighlightedNets(circ);}
+  public void clearHighlightedNets() {
+    painter.clearHighlightedNets();
+  }
 
   public void setHorizontalScrollBar(int posX) {
     canvasPane.getHorizontalScrollBar().setValue(posX);
@@ -1215,7 +1219,7 @@ public class Canvas extends JPanel
         if (painter.getHaloedComponent() != null) {
           proj.getFrame().viewComponentAttributes(null, null);
         }
-        painter.clearHighlightedNets(event.getCircuit());
+        painter.clearHighlightedNetsForCircuit(event.getCircuit());
         completeAction();
       } else if (act == CircuitEvent.ACTION_INVALIDATE) {
         completeAction();

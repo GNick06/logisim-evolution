@@ -42,8 +42,4 @@ public class WireSet {
   public boolean containsWire(Wire w) {
     return wires.contains(w);
   }
-
-  public Set<Location> getPoints() {
-    return Collections.unmodifiableSet(points);
-  }
 }

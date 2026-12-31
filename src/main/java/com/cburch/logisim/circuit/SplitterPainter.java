@@ -99,8 +99,6 @@ class SplitterPainter {
     final var y1 = y0 + parms.getEnd0Y();
     final var dx = parms.getEndToEndDeltaX();
     final var dy = parms.getEndToEndDeltaY();
-    final Color trunkColor = (context.getShowState() && state != null) ? context.getPinColor(origin) : Value.multiColor;
-    g.setColor(trunkColor);
     if (facing == Direction.NORTH || facing == Direction.SOUTH) {
       final var ySpine = (y0 + y1) / 2;
       GraphicsUtil.switchToWidth(g, Wire.WIDTH);
@@ -108,8 +106,8 @@ class SplitterPainter {
       var xi = x1;
       var yi = y1;
       for (int i = 1; i <= fanout; i++) {
-        if (context.getShowState() && state != null) {
-          g.setColor(context.getPinColor(Location.create(xi, yi, true)));
+        if (context.getShowState()) {
+          g.setColor(state.getValue(Location.create(xi, yi, true)).getColor());
         }
         final var xSpine = xi + (xi == x0 ? 0 : (xi < x0 ? 10 : -10));
         g.drawLine(xi, yi, xSpine, ySpine);
@@ -118,11 +116,11 @@ class SplitterPainter {
       }
       if (fanout > 3) {
         GraphicsUtil.switchToWidth(g, SPINE_WIDTH);
-        g.setColor(trunkColor);
+        g.setColor(Value.multiColor);
         g.drawLine(
             x1 + (dx > 0 ? 10 : -10), ySpine, x1 + (fanout - 1) * dx + (dx > 0 ? 10 : -10), ySpine);
       } else {
-        g.setColor(trunkColor);
+        g.setColor(Value.multiColor);
         g.fillOval(x0 - SPINE_DOT / 2, ySpine - SPINE_DOT / 2, SPINE_DOT, SPINE_DOT);
       }
     } else {
@@ -132,8 +130,8 @@ class SplitterPainter {
       var xi = x1;
       var yi = y1;
       for (int i = 1; i <= fanout; i++) {
-        if (context.getShowState() && state != null) {
-          g.setColor(context.getPinColor(Location.create(xi, yi, true)));
+        if (context.getShowState()) {
+          g.setColor(state.getValue(Location.create(xi, yi, true)).getColor());
         }
         final var ySpine = yi + (yi == y0 ? 0 : (yi < y0 ? 10 : -10));
         g.drawLine(xi, yi, xSpine, ySpine);
@@ -142,11 +140,11 @@ class SplitterPainter {
       }
       if (fanout >= 3) {
         GraphicsUtil.switchToWidth(g, SPINE_WIDTH);
-        g.setColor(trunkColor);
+        g.setColor(Value.multiColor);
         g.drawLine(
             xSpine, y1 + (dy > 0 ? 10 : -10), xSpine, y1 + (fanout - 1) * dy + (dy > 0 ? 10 : -10));
       } else {
-        g.setColor(trunkColor);
+        g.setColor(Value.multiColor);
         g.fillOval(xSpine - SPINE_DOT / 2, y0 - SPINE_DOT / 2, SPINE_DOT, SPINE_DOT);
       }
     }
@@ -178,7 +176,8 @@ class SplitterPainter {
     final var oldColor = g.getColor();
     for (int i = 0, n = attrs.fanout; i < n; i++) {
       if (showState) {
-        g.setColor(context.getPinColor(Location.create(x, y, true)));
+        final var val = state.getValue(Location.create(x, y, true));
+        g.setColor(val.getColor());
       }
       final var width = endBitCounts[i + 1] >= 2 ? Wire.WIDTH_BUS : Wire.WIDTH;
       GraphicsUtil.switchToWidth(g, width);
@@ -187,7 +186,7 @@ class SplitterPainter {
       y += dy;
     }
     GraphicsUtil.switchToWidth(g, SPINE_WIDTH);
-    g.setColor(showState ? context.getPinColor(origin) : Value.multiColor);
+    g.setColor(Value.multiColor);
     var spine0x = x0 + parms.getSpine0X();
     var spine0y = y0 + parms.getSpine0Y();
     var spine1x = x0 + parms.getSpine1X();

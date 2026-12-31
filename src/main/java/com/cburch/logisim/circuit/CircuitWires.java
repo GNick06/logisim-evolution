@@ -33,7 +33,6 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -942,19 +941,21 @@ public class CircuitWires {
 
     final var cmap = getConnectivity();
     final var isValid = cmap.isValid();
-
-    final boolean isNormalDraw = CollectionUtil.isNullOrEmpty(hidden);
-    final Map<WireBundle, NetColor> highlightedBundles = resolveHighlightedBundles(cmap, context.getHighlightedNets(), isNormalDraw);
-
-    if (isNormalDraw) {
+    if (CollectionUtil.isNullOrEmpty(hidden)) {
       for (final var wire : wires) {
         final var s = wire.e0;
         final var t = wire.e1;
         final var wb = cmap.getBundleAt(s);
         var width = 5;
-
-        g.setColor(getWireColor(wb, getBusValue(state, s), showState, isValid, highlightedBundles));
-
+        if (!wb.isValid()) {
+          g.setColor(Value.widthErrorColor);
+        } else if (!showState) {
+          g.setColor(Color.BLACK);
+        } else if (!isValid) {
+          g.setColor(Value.nilColor);
+        } else {
+          g.setColor(getBusValue(state, s).getColor());
+        }
         if (highlighted.containsWire(wire)) {
           width = wb.isBus() ? Wire.HIGHLIGHTED_WIDTH_BUS : Wire.HIGHLIGHTED_WIDTH;
           GraphicsUtil.switchToWidth(g, width);
@@ -993,7 +994,14 @@ public class CircuitWires {
         if (points.getComponentCount(loc) > 2) {
           final var wb = cmap.getBundleAt(loc);
           if (wb != null) {
-            g.setColor(getWireColor(wb, state.getValue(loc), showState, isValid, highlightedBundles));
+            var color = Color.BLACK;
+            if (!wb.isValid()) {
+              color = Value.widthErrorColor;
+            } else if (showState) {
+              color = !isValid ? Value.nilColor : state.getValue(loc).getColor();
+            }
+            g.setColor(color);
+
             int radius =
                 highlighted.containsLocation(loc)
                     ? wb.isBus()
@@ -1013,9 +1021,13 @@ public class CircuitWires {
           final var s = wire.e0;
           final var t = wire.e1;
           final var wb = cmap.getBundleAt(s);
-
-          g.setColor(getWireColor(wb, getBusValue(state, s), showState, isValid, highlightedBundles));
-
+          if (!wb.isValid()) {
+            g.setColor(Value.widthErrorColor);
+          } else if (showState) {
+            g.setColor(!isValid ? Value.nilColor : getBusValue(state, s).getColor());
+          } else {
+            g.setColor(Color.BLACK);
+          }
           if (highlighted.containsWire(wire)) {
             GraphicsUtil.switchToWidth(g, Wire.WIDTH + 2);
             g.drawLine(s.getX(), s.getY(), t.getX(), t.getY());
@@ -1041,7 +1053,13 @@ public class CircuitWires {
           if (icount > 2) {
             final var wireBundle = cmap.getBundleAt(loc);
             if (wireBundle != null) {
-              g.setColor(getWireColor(wireBundle, getBusValue(state, loc), showState, isValid, highlightedBundles));
+              if (!wireBundle.isValid()) {
+                g.setColor(Value.widthErrorColor);
+              } else if (showState) {
+                g.setColor(!isValid ? Value.nilColor : getBusValue(state, loc).getColor());
+              } else {
+                g.setColor(Color.BLACK);
+              }
               var radius = highlighted.containsLocation(loc)
                       ? (wireBundle.isBus() ? Wire.HIGHLIGHTED_WIDTH_BUS : Wire.HIGHLIGHTED_WIDTH)
                       : (wireBundle.isBus() ? Wire.WIDTH_BUS : Wire.WIDTH);
@@ -1149,45 +1167,6 @@ public class CircuitWires {
       wires.addAll(points.getWires(loc));
     }
     return new WireSet(wires);
-  }
-
-  private Map<WireBundle, NetColor> resolveHighlightedBundles(Connectivity cmap, NetHighlights netHighlights, boolean canRefreshPoints) {
-    if (netHighlights == null || netHighlights.isEmpty()) return Collections.emptyMap();
-
-    final Map<WireBundle, NetColor> bundleColors = new HashMap<>();
-    final Set<WireBundle> conflictingBundles = new HashSet<>();
-
-    // Map each active location's WireBundle to its color and track color conflicts
-    netHighlights.getLocationColors().forEach((loc, color) -> {
-      if (points.getWires(loc).isEmpty()) return;
-      final WireBundle wb = cmap.getBundleAt(loc);
-      if (wb == null) return;
-
-      final NetColor existingColor = bundleColors.putIfAbsent(wb, color);
-      if (existingColor != null && !existingColor.equals(color))
-        conflictingBundles.add(wb);
-    });
-    bundleColors.keySet().removeAll(conflictingBundles);
-
-    // Update the saved locations with the current wire endpoints of every WireBundle
-    if (canRefreshPoints) {
-      final Map<Location, NetColor> refreshedLocationColors = new HashMap<>();
-      bundleColors.forEach((wb, color) -> {
-        for (final Location pt : wb.xpoints)
-          if (!points.getWires(pt).isEmpty())
-            refreshedLocationColors.put(pt, color);
-      });
-      netHighlights.replaceAll(refreshedLocationColors);
-    }
-    return bundleColors;
-  }
-
-  private Color getWireColor(WireBundle bundle, Value val, boolean showState, boolean isConnectivityValid, Map<WireBundle, NetColor> highlightedBundles) {
-    // Width mismatches report Value.NIL instead of Value.ERROR, so check bundle validity first
-    if (!bundle.isValid()) return Value.widthErrorColor;
-    if (showState && !isConnectivityValid) return Value.nilColor;
-
-    return NetColor.resolveColor(highlightedBundles.get(bundle), val, showState);
   }
 
   void propagate(CircuitState circState, ArrayList<Propagator.SimulatorEvent> dirtyPoints) {

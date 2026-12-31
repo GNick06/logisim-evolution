@@ -124,7 +124,8 @@ public class PainterShaped {
         final var len = lengths[i];
         if (len != 0 && (!printView || painter.isPortConnected(i + 1))) {
           if (painter.getShowState()) {
-            g.setColor(painter.getPortColor(i + 1));
+            final var val = painter.getPortValue(i + 1);
+            g.setColor(val.getColor());
           } else {
             g.setColor(baseColor);
           }

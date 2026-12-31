@@ -74,6 +74,7 @@ public class Ground extends InstanceFactory {
     GraphicsUtil.switchToWidth(g, 1);
     if (!isGhost && painter.shouldDrawColor()) {
       final Value val = painter.getPortValue(0);
+      // Keep the static 0/1 symbol color when Auto-Propagate is off or disconnected
       if (val == Value.NIL || val.isUnknown()) {
         final BitWidth width = painter.getAttributeValue(StdAttr.WIDTH);
         g.setColor(Value.repeat(Value.FALSE, width.getWidth()).getColor());

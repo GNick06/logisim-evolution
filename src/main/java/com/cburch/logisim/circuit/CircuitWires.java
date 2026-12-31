@@ -1183,6 +1183,7 @@ public class CircuitWires {
   }
 
   private Color getWireColor(WireBundle bundle, Value val, boolean showState, boolean isConnectivityValid, Map<WireBundle, NetColor> highlightedBundles) {
+    // Width mismatches report Value.NIL instead of Value.ERROR, so check bundle validity first
     if (!bundle.isValid()) return Value.widthErrorColor;
     if (showState && !isConnectivityValid) return Value.nilColor;
 

@@ -249,6 +249,7 @@ public class PokeTool extends Tool {
             final CircuitState state = canvas.getCircuitState();
             final Value wireValue = state == null ? Value.NIL : state.getValue(wire.getEnd0());
 
+            // Skip toggling when the signal state color overrides any net highlight
             if (!wireValue.isErrorValue() && wireValue != Value.NIL && wireValue != Value.UNKNOWN) {
               final boolean isReverse = SwingUtilities.isRightMouseButton(e);
               canvas.toggleHighlightedNet(state, wire, isReverse);

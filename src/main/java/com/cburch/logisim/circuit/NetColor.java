@@ -14,6 +14,11 @@ import com.cburch.logisim.data.Value;
 import java.awt.Color;
 import java.util.Objects;
 
+/**
+ * Color set {@code low}, {@code high}, {@code bus} for highlighting a net whilst keeping logic
+ * levels distinguishable.
+ */
+
 public class NetColor {
   private final Color low;
   private final Color high;
@@ -41,6 +46,11 @@ public class NetColor {
     return bus;
   }
 
+  /**
+   * Resolves the rendered color for a wire or port. Returns {@link Color#BLACK} when
+   * {@code showState} is false, falls back to {@link Value#getColor()} when {@code color} is null,
+   * and preserves Logisim's standard colors for error, nil, and unknown values.
+   */
   public static Color resolveColor(NetColor color, Value value, boolean showState) {
     if (!showState) return Color.BLACK;
     return color != null ? value.getColor(color.low, color.high, color.bus) : value.getColor();

@@ -21,6 +21,11 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
+/**
+ * Tracks runtime net highlights per {@link CircuitState} by mapping wire endpoint locations to
+ * {@link NetColor NetColors}, avoiding storing attributes on immutable {@link Wire} objects (which are
+ * recreated on splits/merges).
+ */
 public class NetHighlights {
   static final NetColor[] DEFAULT_PALETTE = {
       new NetColor(new Color(0, 120, 140), new Color(0, 215, 240)),     // cyan
@@ -31,7 +36,7 @@ public class NetHighlights {
       new NetColor(new Color(110, 60, 25), new Color(205, 135, 80)),    // brown / tan
   };
 
-  private final Map<Location, NetColor> locationColors = new HashMap<>();   // Maps each highlighted location to its color set
+  private final Map<Location, NetColor> locationColors = new HashMap<>();
 
   public boolean isEmpty() {
     return locationColors.isEmpty();
@@ -67,6 +72,11 @@ public class NetHighlights {
     locationColors.putAll(refreshed);
   }
 
+  /**
+   * Cycles the highlight color of the wire's net (forward or reserve through {@link #DEFAULT_PALETTE},
+   * then back to unhighlighted) and propagates the result up and down through connected subcircuit
+   * instances in the simulation hierarchy.
+   */
   public static void toggleHierarchy(Map<CircuitState, NetHighlights> highlightsByState, CircuitState state, Wire wire, boolean isReverse) {
     if (state == null || wire == null) return;
     final Set<Location> netPoints = state.getCircuit().getWireSet(wire).getPoints();
@@ -79,6 +89,7 @@ public class NetHighlights {
 
   private static void applyColorToHierarchy(Map<CircuitState, NetHighlights> highlightsByState, CircuitState state,
                                             Set<Location> netPoints, NetColor newColor, Map<CircuitState, Set<Location>> visited) {
+    // Track visited net points per state to avoid bouncing indefinitely between parent and child
     if (netPoints.isEmpty() || !visited.computeIfAbsent(state, k -> new HashSet<>()).addAll(netPoints)) return;
 
     if (newColor == null) {
@@ -102,6 +113,7 @@ public class NetHighlights {
                                                 Set<Location> netPoints, boolean toParent, NetColor newColor, Map<CircuitState, Set<Location>> visited) {
     if (targetState == null || subcircuitComp == null) return;
 
+    // Subcircuit end i maps 1-to-1 to pin i (same assumption as SubcircuitFactory.propagate)
     final Instance[] pins = ((CircuitAttributes) subcircuitComp.getAttributeSet()).getPinInstances();
     final Circuit targetCirc = targetState.getCircuit();
 
